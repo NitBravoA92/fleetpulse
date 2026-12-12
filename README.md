@@ -42,7 +42,7 @@ On Windows:
 .\mvnw.cmd spring-boot:run
 ```
 
-The API listens on port 8080. Health is public at `/actuator/health`. Swagger UI is public at `/swagger-ui.html`. A small static page at `/` names the websocket topic. The API itself requires HTTP Basic authentication and does not use sessions or CSRF.
+The API listens on port 8091. Health is public at `/actuator/health`. Swagger UI is public at `/swagger-ui.html`. A small static page at `/` names the websocket topic. The API itself requires HTTP Basic authentication and does not use sessions or CSRF.
 
 | User | Password | Role | Access |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Register a vehicle:
 ```bash
 curl -u dispatcher:dispatcher-secret -H "Content-Type: application/json" ^
   -d "{\"vehicleCode\":\"VAN-1\",\"displayName\":\"Van 1\",\"driverName\":\"Ada\"}" ^
-  http://localhost:8080/api/v1/vehicles
+  http://localhost:8091/api/v1/vehicles
 ```
 
 Ingest a ping:
@@ -66,14 +66,14 @@ Ingest a ping:
 ```bash
 curl -u dispatcher:dispatcher-secret -H "Content-Type: application/json" ^
   -d "{\"latitude\":40.0,\"longitude\":-73.0,\"speedKph\":42.5,\"headingDegrees\":180}" ^
-  http://localhost:8080/api/v1/vehicles/VAN-1/pings
+  http://localhost:8091/api/v1/vehicles/VAN-1/pings
 ```
 
 Nearest vehicles:
 
 ```bash
 curl -u viewer:viewer-secret ^
-  "http://localhost:8080/api/v1/vehicles/nearest?latitude=40.01&longitude=-73.0&limit=5"
+  "http://localhost:8091/api/v1/vehicles/nearest?latitude=40.01&longitude=-73.0&limit=5"
 ```
 
 Create a geofence and list alerts:
@@ -81,9 +81,9 @@ Create a geofence and list alerts:
 ```bash
 curl -u dispatcher:dispatcher-secret -H "Content-Type: application/json" ^
   -d "{\"fenceName\":\"depot\",\"latitude\":40.0,\"longitude\":-73.0,\"radiusMeters\":500}" ^
-  http://localhost:8080/api/v1/geofences
+  http://localhost:8091/api/v1/geofences
 
-curl -u viewer:viewer-secret http://localhost:8080/api/v1/alerts
+curl -u viewer:viewer-secret http://localhost:8091/api/v1/alerts
 ```
 
 Drop the `^` line continuations when the shell is bash, and use `\` instead.
@@ -99,6 +99,17 @@ The STOMP endpoint is `/ws`. The broker destination prefix is `/topic`. After ea
 ```
 
 Unit tests check the haversine distance (about 111 km per degree of latitude) and the fence rule: inside then outside raises one alert, and a second outside ping does not. The Spring Boot test starts a MongoDB 7 Testcontainers container, registers two vehicles, checks that nearest search returns the closer one first, checks that a ping outside a fence shows up in alerts, and checks that a viewer cannot post a ping.
+
+## Map UI
+
+The React app in `frontend` proxies `/api` and the STOMP socket `/ws` to port 8091. Start MongoDB and the API, then:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open `http://localhost:5173`. `dispatcher` can register vehicles, send pings, and draw a fence. `viewer` can watch the map, search nearest vehicles, and read alerts.
 
 ## Out of scope
 
