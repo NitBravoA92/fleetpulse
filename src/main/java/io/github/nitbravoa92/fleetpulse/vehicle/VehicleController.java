@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -43,6 +44,28 @@ class VehicleController {
                 request.displayName().strip(),
                 request.driverName().strip());
         return ResponseEntity.status(HttpStatus.CREATED).body(VehicleResponse.from(vehicle));
+    }
+
+    @Operation(summary = "Rename a vehicle and its driver")
+    @PutMapping("/{vehicleCode}")
+    VehicleResponse rename(@PathVariable String vehicleCode, @Valid @RequestBody RenameVehicleRequest request) {
+        Vehicle vehicle = fleetTrackingService.renameVehicle(
+                vehicleCode.strip(),
+                request.displayName().strip(),
+                request.driverName().strip());
+        return VehicleResponse.from(vehicle);
+    }
+
+    @Operation(summary = "Mark a vehicle offline")
+    @PostMapping("/{vehicleCode}/offline")
+    VehicleResponse offline(@PathVariable String vehicleCode) {
+        return VehicleResponse.from(fleetTrackingService.markOffline(vehicleCode.strip()));
+    }
+
+    @Operation(summary = "Mark a vehicle available")
+    @PostMapping("/{vehicleCode}/availability")
+    VehicleResponse available(@PathVariable String vehicleCode) {
+        return VehicleResponse.from(fleetTrackingService.markAvailable(vehicleCode.strip()));
     }
 
     @Operation(summary = "List vehicles")
@@ -77,6 +100,11 @@ class VehicleController {
                 .toList();
     }
 
+    record RenameVehicleRequest(
+            @NotBlank @Size(max = 80) String displayName,
+            @NotBlank @Size(max = 80) String driverName) {
+    }
+
     record RegisterVehicleRequest(
             @NotBlank @Size(max = 40) String vehicleCode,
             @NotBlank @Size(max = 80) String displayName,
@@ -92,14 +120,14 @@ class VehicleController {
     }
 
     record VehicleResponse(String vehicleCode, String displayName, String driverName, VehicleStatus status,
-                           Double latitude, Double longitude, Instant lastPingAt) {
+                           String statusLabel, Double latitude, Double longitude, Instant lastPingAt) {
 
         static VehicleResponse from(Vehicle vehicle) {
             GeoJsonPoint location = vehicle.getLocation();
             Double latitude = location == null ? null : location.getY();
             Double longitude = location == null ? null : location.getX();
             return new VehicleResponse(vehicle.getVehicleCode(), vehicle.getDisplayName(), vehicle.getDriverName(),
-                    vehicle.getStatus(), latitude, longitude, vehicle.getLastPingAt());
+                    vehicle.getStatus(), vehicle.getStatus().label(), latitude, longitude, vehicle.getLastPingAt());
         }
     }
 

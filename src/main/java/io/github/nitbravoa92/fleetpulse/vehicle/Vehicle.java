@@ -46,6 +46,19 @@ public class Vehicle {
         return new Vehicle(null, vehicleCode, displayName, driverName, VehicleStatus.AVAILABLE, null, null);
     }
 
+    public void rename(String displayName, String driverName) {
+        this.displayName = displayName;
+        this.driverName = driverName;
+    }
+
+    public void markOffline() {
+        this.status = VehicleStatus.OFFLINE;
+    }
+
+    public void markAvailable() {
+        this.status = VehicleStatus.AVAILABLE;
+    }
+
     public void recordPosition(GeoJsonPoint location, Instant recordedAt) {
         this.location = location;
         this.lastPingAt = recordedAt;

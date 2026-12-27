@@ -1,7 +1,17 @@
 package io.github.nitbravoa92.fleetpulse.vehicle;
 
 public enum VehicleStatus {
-    AVAILABLE,
-    ON_ROUTE,
-    OFFLINE
+    AVAILABLE("Available"),
+    ON_ROUTE("On route"),
+    OFFLINE("Offline");
+
+    private final String label;
+
+    VehicleStatus(String label) {
+        this.label = label;
+    }
+
+    public String label() {
+        return label;
+    }
 }

@@ -11,5 +11,6 @@ public record PingBroadcast(
         double speedKph,
         double headingDegrees,
         Instant recordedAt,
-        VehicleStatus status) {
+        VehicleStatus status,
+        String statusLabel) {
 }

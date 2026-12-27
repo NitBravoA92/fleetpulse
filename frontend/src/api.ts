@@ -2,6 +2,7 @@ export interface DeskSession {
   username: string
   password: string
   role: 'DISPATCHER' | 'VIEWER'
+  roleLabel: string
 }
 
 export interface Vehicle {
@@ -9,6 +10,7 @@ export interface Vehicle {
   displayName: string
   driverName: string
   status: string
+  statusLabel: string
   latitude: number | null
   longitude: number | null
   lastPingAt: string | null
@@ -30,17 +32,15 @@ export interface PingBroadcast {
   headingDegrees: number
   recordedAt: string
   status: string
+  statusLabel: string
 }
 
-function authorizationHeader(session: DeskSession): HeadersInit {
+function authorizationHeader(session: Pick<DeskSession, 'username' | 'password'>): HeadersInit {
   return { Authorization: `Basic ${btoa(`${session.username}:${session.password}`)}` }
 }
 
 async function readFailure(response: Response): Promise<string> {
   const body = await response.json().catch(() => null) as { detail?: string; code?: string } | null
-  if (body?.code && body.detail) {
-    return `${body.code}: ${body.detail}`
-  }
   if (body?.detail) {
     return body.detail
   }
@@ -50,12 +50,61 @@ async function readFailure(response: Response): Promise<string> {
   return 'The fleet desk could not complete that.'
 }
 
+export async function currentProfile(session: Pick<DeskSession, 'username' | 'password'>): Promise<DeskSession> {
+  const response = await fetch('/api/v1/me', { headers: authorizationHeader(session) })
+  if (!response.ok) {
+    throw new Error(await readFailure(response))
+  }
+  const profile = await response.json() as { username: string; role: DeskSession['role']; roleLabel: string }
+  return { username: session.username, password: session.password, role: profile.role, roleLabel: profile.roleLabel }
+}
+
 export async function listVehicles(session: DeskSession): Promise<Vehicle[]> {
   const response = await fetch('/api/v1/vehicles', { headers: authorizationHeader(session) })
   if (!response.ok) {
     throw new Error(await readFailure(response))
   }
   return response.json() as Promise<Vehicle[]>
+}
+
+export interface CountBucket {
+  code: string
+  label: string
+  count: number
+}
+
+export interface FleetSummary {
+  vehiclesByStatus: CountBucket[]
+  openAlerts: number
+}
+
+export async function loadDashboard(session: DeskSession): Promise<FleetSummary> {
+  const response = await fetch('/api/v1/dashboard', { headers: authorizationHeader(session) })
+  if (!response.ok) {
+    throw new Error(await readFailure(response))
+  }
+  return response.json() as Promise<FleetSummary>
+}
+
+export async function renameVehicle(session: DeskSession, vehicleCode: string, displayName: string, driverName: string): Promise<void> {
+  const response = await fetch(`/api/v1/vehicles/${encodeURIComponent(vehicleCode)}`, {
+    method: 'PUT',
+    headers: { ...authorizationHeader(session), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName, driverName }),
+  })
+  if (!response.ok) {
+    throw new Error(await readFailure(response))
+  }
+}
+
+export async function markVehicle(session: DeskSession, vehicleCode: string, available: boolean): Promise<void> {
+  const response = await fetch(`/api/v1/vehicles/${encodeURIComponent(vehicleCode)}/${available ? 'availability' : 'offline'}`, {
+    method: 'POST',
+    headers: authorizationHeader(session),
+  })
+  if (!response.ok) {
+    throw new Error(await readFailure(response))
+  }
 }
 
 export async function registerVehicle(session: DeskSession, vehicleCode: string, displayName: string, driverName: string): Promise<void> {

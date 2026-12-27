@@ -13,10 +13,13 @@ import io.github.nitbravoa92.fleetpulse.ping.GeoRange;
 import io.github.nitbravoa92.fleetpulse.ping.Ping;
 import io.github.nitbravoa92.fleetpulse.ping.PingRepository;
 import io.github.nitbravoa92.fleetpulse.realtime.PingBroadcast;
+import io.github.nitbravoa92.fleetpulse.web.CountBucket;
+import io.github.nitbravoa92.fleetpulse.web.FleetSummary;
 import io.github.nitbravoa92.fleetpulse.vehicle.DuplicateVehicleException;
 import io.github.nitbravoa92.fleetpulse.vehicle.Vehicle;
 import io.github.nitbravoa92.fleetpulse.vehicle.VehicleNotFoundException;
 import io.github.nitbravoa92.fleetpulse.vehicle.VehicleRepository;
+import io.github.nitbravoa92.fleetpulse.vehicle.VehicleStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -27,6 +30,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -77,6 +81,38 @@ public class FleetTrackingService {
         return vehicleRepository.findAll();
     }
 
+    public Vehicle renameVehicle(String vehicleCode, String displayName, String driverName) {
+        Vehicle vehicle = requireVehicle(vehicleCode);
+        vehicle.rename(displayName, driverName);
+        return vehicleRepository.save(vehicle);
+    }
+
+    public Vehicle markOffline(String vehicleCode) {
+        Vehicle vehicle = requireVehicle(vehicleCode);
+        vehicle.markOffline();
+        return vehicleRepository.save(vehicle);
+    }
+
+    public Vehicle markAvailable(String vehicleCode) {
+        Vehicle vehicle = requireVehicle(vehicleCode);
+        vehicle.markAvailable();
+        return vehicleRepository.save(vehicle);
+    }
+
+    public FleetSummary summarize() {
+        List<Vehicle> vehicles = vehicleRepository.findAll();
+        List<CountBucket> byStatus = Arrays.stream(VehicleStatus.values())
+                .map(status -> new CountBucket(status.name(), status.label(),
+                        vehicles.stream().filter(vehicle -> vehicle.getStatus() == status).count()))
+                .toList();
+        return new FleetSummary(byStatus, alertRepository.count());
+    }
+
+    private Vehicle requireVehicle(String vehicleCode) {
+        return vehicleRepository.findByVehicleCode(vehicleCode)
+                .orElseThrow(() -> new VehicleNotFoundException(vehicleCode));
+    }
+
     public Ping ingestPing(String vehicleCode, double latitude, double longitude,
                            double speedKph, double headingDegrees, Instant recordedAt) {
         GeoRange.requireValid(latitude, longitude);
@@ -95,7 +131,8 @@ public class FleetTrackingService {
                 speedKph,
                 headingDegrees,
                 when,
-                vehicle.getStatus()));
+                vehicle.getStatus(),
+                vehicle.getStatus().label()));
         return ping;
     }
 

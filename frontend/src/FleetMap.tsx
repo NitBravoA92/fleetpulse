@@ -19,14 +19,14 @@ export function FleetMap({ vehicles, fences }: FleetMapProps) {
     <MapContainer center={[40.71, -74]} zoom={11} className="map">
       <TileLayer
         attribution='&copy; OpenStreetMap'
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {fences.map((fence) => (
         <Circle
           key={fence.fenceName}
           center={[fence.latitude, fence.longitude]}
           radius={fence.radiusMeters}
-          pathOptions={{ color: '#7dcea0', weight: 1 }}
+          pathOptions={{ color: '#e3a008', weight: 1, fillColor: '#e3a008', fillOpacity: 0.12 }}
         />
       ))}
       {located.map((vehicle) => (
@@ -37,7 +37,7 @@ export function FleetMap({ vehicles, fences }: FleetMapProps) {
           pathOptions={{ color: '#f0c14a', fillColor: '#f0c14a', fillOpacity: 0.9 }}
         >
           <Popup>
-            {vehicle.vehicleCode} · {vehicle.driverName} · {vehicle.status}
+            {vehicle.vehicleCode} · {vehicle.driverName} · {vehicle.statusLabel}
           </Popup>
         </CircleMarker>
       ))}
