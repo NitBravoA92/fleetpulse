@@ -1,0 +1,13 @@
+package io.github.nitbravoa92.fleetpulse.ping;
+
+public final class GeoRange {
+
+    private GeoRange() {
+    }
+
+    public static void requireValid(double latitude, double longitude) {
+        if (latitude < -90.0 || latitude > 90.0 || longitude < -180.0 || longitude > 180.0) {
+            throw new CoordinatesOutOfRangeException();
+        }
+    }
+}

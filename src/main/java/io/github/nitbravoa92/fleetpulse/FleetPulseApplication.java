@@ -1,0 +1,12 @@
+package io.github.nitbravoa92.fleetpulse;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class FleetPulseApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(FleetPulseApplication.class, args);
+    }
+}
